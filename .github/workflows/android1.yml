@@ -1,0 +1,32 @@
+name: Build NexoVR APK
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  apk:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android tools
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;29.0.14206865" "build-tools;36.0.0" "platforms;android-34" > /dev/null
+      - name: Build
+        run: |
+          unzip -q nexovr.zip
+          cd src
+          S=fantasma/app_quest/construir.sh
+          # the script was written for Windows: adapt it for Linux
+          sed -i 's/\r$//; s/windows-x86_64/linux-x86_64/; s/\.exe\b//g; s/apksigner\.bat/apksigner/g' "$S"
+          sed -i '/^set -euo pipefail/a cygpath() { [ "$1" = -w ] \&\& shift; printf "%s\\n" "$1"; }; USERPROFILE="$HOME"' "$S"
+          ANDROID_SDK="$ANDROID_HOME" bash "$S"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: NexoVR-apk
+          path: |
+            src/fantasma/app_quest/build/NexoVR.apk
+            src/fantasma/app_quest/build/NexoVR-Quest1.apk
